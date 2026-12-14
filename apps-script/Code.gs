@@ -32,7 +32,7 @@ function onOpen() {
 }
 
 function openAdmin() {
-  const html = HtmlService.createHtmlOutputFromFile('Admin').setWidth(1320).setHeight(860);
+  const html = HtmlService.createHtmlOutputFromFile('Admin').setWidth(1400).setHeight(900);
   SpreadsheetApp.getUi().showModalDialog(html, 'WeClass 課程後台');
 }
 
@@ -150,6 +150,41 @@ function saveCurric(rows) {
     sh.getRange(1, 1, v.length, head.length).setValues(v);
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, n: n };
+  } finally { lock.releaseLock(); }
+}
+
+/* 後台「分齡課表」：讀寫試算表「分齡課表」分頁（1~6 年級 × 上下學期 × 15 週） */
+function getPlan() {
+  const c = readCurric_() || { catalog: [], plan: {} };
+  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age })) };
+}
+function savePlan(plan) {
+  if (!plan || typeof plan !== 'object') throw new Error('資料格式不正確');
+  const ss = SpreadsheetApp.getActive();
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let sh = ss.getSheetByName(SHEET_PLAN), created = false;
+    const label = { '上': '上學期（Level One）', '下': '下學期（Level Two）' };
+    if (sh) {   // 沿用試算表原本的學期名稱
+      sh.getDataRange().getDisplayValues().slice(1).forEach(r => { const s = String(r[0]).trim(); if (s.includes('上')) label['上'] = s; else if (s.includes('下')) label['下'] = s; });
+    } else { sh = ss.insertSheet(SHEET_PLAN); created = true; }
+    const rows = [PLAN_HEAD];
+    ['上', '下'].forEach(t => {
+      for (let w = 1; w <= 15; w++) {
+        const r = [w === 1 ? label[t] : '', w];
+        for (let g = 1; g <= 6; g++) { const a = plan[g + t] || []; r.push(String(a[w - 1] || '').trim()); }
+        rows.push(r);
+      }
+    });
+    sh.clearContents();
+    sh.getRange(1, 1, rows.length, PLAN_HEAD.length).setValues(rows);
+    if (created) {
+      sh.setFrozenRows(1);
+      sh.getRange(1, 1, 1, PLAN_HEAD.length).setFontWeight('bold').setBackground('#1D4C58').setFontColor('#ffffff');
+      [140, 50, 150, 150, 150, 150, 150, 150].forEach((w, i) => sh.setColumnWidth(i + 1, w));
+    }
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    return { ok: true, filled: rows.slice(1).reduce((a, r) => a + r.slice(2).filter(Boolean).length, 0) };
   } finally { lock.releaseLock(); }
 }
 
