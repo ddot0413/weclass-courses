@@ -157,13 +157,14 @@ function saveCurric(rows) {
 /* 後台「分齡課表」：讀寫試算表「分齡課表」分頁（1~6 年級 × 上下學期，各一份由淺到深的單元清單，不分週次） */
 function linkedPhotos_() {   // 單元總表「對應課程方案單元」→ 主題課程單元的照片
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_UNITS), m = {};
-  if (sh) sh.getDataRange().getDisplayValues().slice(1).forEach(u => { if (u[2] && u[11]) m[String(u[0]).trim().toUpperCase() + '｜' + String(u[2]).trim()] = u[11]; });
+  if (sh) sh.getDataRange().getDisplayValues().slice(1).forEach(u => { if (!u[2] || !u[11]) return; const t = String(u[2]).trim();
+    m[String(u[0]).trim().toUpperCase() + '｜' + t] = u[11]; if (!m['名稱｜' + t]) m['名稱｜' + t] = u[11]; });   // 也用單元名稱對：主題課程、單元課程傳過的照片不用再傳一次
   return m;
 }
 function getPlan() {
   const c = readCurric_() || { catalog: [], plan: {} }, lp = linkedPhotos_();
   const key = l => { const p = String(l || '').split('｜'); return p.length > 1 ? p[0].trim().toUpperCase() + '｜' + p.slice(1).join('｜').trim() : ''; };
-  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age, img: x.img, linkImg: lp[key(x.link)] || '' })) };
+  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age, img: x.img, linkImg: lp[key(x.link)] || lp['名稱｜' + x.name] || '' })) };
 }
 function savePlan(plan) {
   if (!plan || typeof plan !== 'object') throw new Error('資料格式不正確');
@@ -259,7 +260,8 @@ function doGet() {
   if (!json) {
     const courses = readCourses_(false).map(p => { const c = Object.assign({}, p); delete c.published; delete c.order; return c; });
     const cur = readCurric_() || {};
-    json = JSON.stringify({ updated: new Date().toISOString(), courses: courses, catalog: cur.catalog || [], plan: cur.plan || {} });
+    const lp = linkedPhotos_(), catalog = (cur.catalog || []).map(c => c.img || c.link ? c : Object.assign({}, c, { img: lp['名稱｜' + c.name] || '' }));   // 沒對應主題課程的單元：用同名的單元課程照片
+    json = JSON.stringify({ updated: new Date().toISOString(), courses: courses, catalog: catalog, plan: cur.plan || {} });
     if (json.length < 95000) cache.put(CACHE_KEY, json, 300);   // 快取 5 分鐘；後台發布時會清掉
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
