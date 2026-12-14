@@ -129,21 +129,26 @@ details.more summary { cursor: pointer; font-size: 13px; font-weight: 700; color
 .day-h input { flex: 1; min-width: 0; border: 0; background: transparent; font-weight: 900; font-size: 15px; color: var(--teal); padding: 4px 2px; border-bottom: 1.5px dashed transparent; }
 .day-h input:hover, .day-h input:focus { border-bottom-color: var(--line); outline: none; }
 .corder { display: grid; gap: 6px; }
-.crow { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; background: var(--field, #FBF7F1); border-radius: 12px; padding: 8px 10px; }
-.crow .cn { width: 30px; height: 30px; border-radius: 50%; background: var(--orange, #F08419); color: #fff; display: grid; place-items: center; font-size: 14px; }
+.crow { display: grid; grid-template-columns: 34px 64px 1fr auto; gap: 10px; align-items: center; background: var(--field, #FBF7F1); border-radius: 12px; padding: 8px 10px; }
+.crow .cn, .wrow .cn { width: 30px; height: 30px; border-radius: 50%; background: var(--orange, #F08419); color: #fff; display: grid; place-items: center; font-size: 14px; font-weight: 900; }
 .crow small { display: block; color: #6b7b80; font-size: 12px; }
+/* 單元照片（單元總表） */
+.ph { position: relative; width: 64px; height: 48px; border-radius: 9px; overflow: hidden; cursor: pointer; display: grid; place-items: center; background: #fff; border: 1.5px dashed var(--line); color: var(--muted); font-size: 11.5px; font-weight: 800; line-height: 1.2; text-align: center; }
+.ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph:hover, .ph:focus-within { border-color: var(--teal); color: var(--teal); }
+.ph:hover::after { content: '換照片'; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(29, 76, 88, .6); color: #fff; font-size: 11.5px; }
+.ph.has { border-style: solid; }
+.ph.busy::after { content: '上傳中…'; position: absolute; inset: 0; display: grid; place-items: center; background: rgba(29, 76, 88, .7); color: #fff; font-size: 11px; }
+.ph input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 /* 分齡課表 */
 .wlist { display: grid; gap: 6px; }
-.wrow { display: grid; grid-template-columns: 48px minmax(0, 1fr) minmax(0, 260px) auto; gap: 10px; align-items: center; background: var(--field); border-radius: 12px; padding: 6px 8px 6px 10px; }
-.wrow.cont { background: #fff; box-shadow: inset 3px 0 0 var(--mint); }
-.wrow .wn { font-family: var(--f-en); font-weight: 900; font-size: 13px; color: var(--orange); }
-.wrow input { width: 100%; border: 1.5px solid var(--line); background: #fff; border-radius: 9px; padding: 7px 10px; font-weight: 700; min-width: 0; }
-.wrow input:focus { border-color: var(--teal); outline: none; box-shadow: 0 0 0 3px var(--mint-pale); }
-.wrow small { color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.35; }
+.wrow { display: grid; grid-template-columns: 34px 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; background: var(--field); border-radius: 12px; padding: 6px 8px 6px 10px; }
+.wrow b.wt { display: block; color: var(--teal); }
+.wrow small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; line-height: 1.35; }
 .wrow small .err { color: var(--danger); }
 .plan-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
 .plan-tools select { border: 1.5px solid var(--line); background: var(--field); border-radius: 10px; padding: 6px 10px; font-weight: 700; color: var(--teal); }
-@media (max-width: 860px) { .wrow { grid-template-columns: 40px minmax(0, 1fr) auto; } .wrow small { grid-column: 2 / -1; grid-row: 2; } }
+@media (max-width: 860px) { .wrow, .crow { grid-template-columns: 30px 56px minmax(0, 1fr); } .wrow .tools, .crow .tools { grid-column: 2 / -1; justify-self: end; } .ph { width: 56px; height: 44px; } }
 .slot .hrs { display: flex; align-items: center; gap: 3px; }
 .slot .hrs i { font-style: normal; font-size: 12px; font-weight: 700; color: var(--muted, #6b7b80); white-space: nowrap; }
 .slot { display: grid; grid-template-columns: 76px minmax(0, 1fr) 26px; gap: 5px; align-items: center; }
@@ -287,7 +292,7 @@ function loadCurric() {
   if (curric) return renderCurric();
   $('#items').innerHTML = '<p class="hint" style="padding:10px">讀取單元總表…</p>';
   const ok = list => { curric = list.map(x => ({ ...x })); const ps = prList(); curPr = ps[0] || ''; renderCurric(); };
-  if (!IS_GAS) return ok([{ name: '熱縮磁力釣魚', principle: '電與磁', order: 1, level: 2 }, { name: '磁力足球場', principle: '電與磁', order: 2, level: 2 }, { name: '磁吸懸浮燈', principle: '電與磁', order: 3, level: 5 }, { name: '銅箔發光卡片', principle: '基本電路認識', order: 1, level: 1 }]);
+  if (!IS_GAS) return ok([{ name: '熱縮磁力釣魚', principle: '電與磁', order: 1, level: 2, linkImg: 'https://picsum.photos/seed/a/320/240' }, { name: '磁力足球場', principle: '電與磁', order: 2, level: 2 }, { name: '磁吸懸浮燈', principle: '電與磁', order: 3, level: 5 }, { name: '銅箔發光卡片', principle: '基本電路認識', order: 1, level: 1 }]);
   google.script.run.withSuccessHandler(ok).withFailureHandler(e => { $('#items').innerHTML = `<p class="hint" style="padding:10px;color:var(--danger)">${esc(e.message)}</p>`; }).getCurric();
 }
 const prList = () => [...new Set(curric.filter(c => c.principle).map(c => c.principle))];
@@ -298,12 +303,12 @@ function renderCurric() {
   const list = inPr(curPr), others = curric.filter(c => c.principle !== curPr || !c.order).sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
   $('#editor').innerHTML = `<div class="ed-head"><div><span class="kind">課綱單元課程包</span><h1>${esc(curPr)}</h1></div></div>
     <fieldset><legend>建議學習順序 <span class="hint">網站上卡片左上角的 ①②③ 就是這個順序，由淺到深</span></legend>
-      <div class="corder">${list.map((c, i) => `<div class="crow" data-n="${esc(c.name)}"><b class="cn">${i + 1}</b><span><b>${esc(c.name)}</b><small>${c.level ? '難度：' + LVT[c.level] : ''}</small></span>
+      <div class="corder">${list.map((c, i) => `<div class="crow" data-n="${esc(c.name)}"><b class="cn">${i + 1}</b>${phBox(c)}<span><b>${esc(c.name)}</b><small>${c.level ? '難度：' + LVT[c.level] : ''}</small></span>
         <span class="tools"><button class="ic" type="button" data-cm="-1" ${i ? '' : 'disabled'} aria-label="往前">↑</button><button class="ic" type="button" data-cm="1" ${i < list.length - 1 ? '' : 'disabled'} aria-label="往後">↓</button><button class="ic" type="button" data-cm="x" aria-label="從這個原理移除">✕</button></span></div>`).join('') || '<p class="hint">這個原理還沒有單元。</p>'}</div>
       <div class="addrow"><select id="c-add" aria-label="加入單元"><option value="">＋ 加入其他單元到「${esc(curPr)}」…</option>${others.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.principle ? '（目前在 ' + esc(c.principle) + '）' : ''}</option>`).join('')}</select></div>
       <div class="sum"><span>${curDirty ? '<span class="err">還沒儲存</span>' : '已是最新'}</span><button class="btn pub" type="button" id="c-save" ${curDirty ? '' : 'disabled'}>儲存順序</button></div>
     </fieldset>
-    <p class="hint">儲存後會寫回試算表「單元總表」的「課綱原理」「原理順序」兩欄，網站約 5 分鐘內更新。一個單元同時只會在一個原理底下。</p>`;
+    <p class="hint">儲存後會寫回試算表「單元總表」的「課綱原理」「原理順序」兩欄，網站約 5 分鐘內更新。一個單元同時只會在一個原理底下。<br>點單元左邊的照片框可以上傳或換照片，上傳完就直接存好（不用按儲存）。</p>`;
 }
 document.addEventListener('click', e => {
   if (tab !== 'curric' || !curric) return;
@@ -325,56 +330,62 @@ document.addEventListener('change', e => {
   const c = curric.find(x => x.name === e.target.value); const n = inPr(curPr).length;
   c.principle = curPr; c.order = n + 1; curDirty = true; renderCurric();
 });
-/* ── 分齡課表：1~6 年級 × 上下學期 × 15 週（存在試算表「分齡課表」，按「儲存分齡課表」立即生效） ── */
+/* ── 單元照片：單元總表每個單元都可以有自己的照片（存在「單元照片」欄，上傳完立即寫回） ── */
+const catImg = c => c.img || c.linkImg || '';
+const phBox = c => `<label class="ph ${catImg(c) ? 'has' : ''}" title="${catImg(c) ? (c.img ? '換照片' : '目前用主題課程的照片，點一下可以換成這個單元自己的照片') : '上傳單元照片'}">${catImg(c) ? `<img src="${esc(catImg(c))}" alt="">` : '＋照片'}<input type="file" accept="image/*" data-ph="${esc(c.name)}" aria-label="上傳「${esc(c.name)}」的照片"></label>`;
+document.addEventListener('change', e => {
+  const el = e.target; if (el.dataset.ph === undefined || !el.files[0]) return;
+  const name = el.dataset.ph, box = el.closest('.ph'); box.classList.add('busy');
+  uploadImage(el.files[0], url => {
+    const set = () => { [curric, planCat].forEach(L => (L || []).forEach(c => { if (c.name === name) c.img = url; })); toast(`「${name}」照片已更新，網站約 5 分鐘內更新`); tab === 'plan' ? renderPlan() : renderCurric(); };
+    if (!IS_GAS) return set();
+    google.script.run.withSuccessHandler(set).withFailureHandler(x => { box.classList.remove('busy'); toast('照片存檔失敗：' + x.message, true); }).saveCatalogPhoto(name, url);
+  }, () => box.classList.remove('busy'));
+});
+
+/* ── 分齡課表：1~6 年級 × 上下學期，各一份適合這個年齡的單元清單（由淺到深，不分週次；存在試算表「分齡課表」） ── */
 let plan = null, planCat = [], planKey = '1上', planDirty = false;
 const GZ = ['一', '二', '三', '四', '五', '六'];
-const TERMS = [['上', '上學期（Level One）'], ['下', '下學期（Level Two）']];
-const planFilled = k => plan[k].filter(Boolean).length;
-const planName = k => `${GZ[parseInt(k, 10) - 1]}年級・${k.slice(-1)}學期`;
+const TERMS = [['上', 'Level One（基礎）'], ['下', 'Level Two（進階）']];
+const planFilled = k => plan[k].length;
+const planName = k => `${GZ[parseInt(k, 10) - 1]}年級・${k.slice(-1) === '上' ? 'Level One' : 'Level Two'}`;
+const uniq = a => [...new Set((a || []).map(s => String(s || '').trim()).filter(Boolean))];
 function loadPlan() {
   if (plan) return renderPlan();
   $('#items').innerHTML = '<p class="hint" style="padding:10px">讀取分齡課表…</p>';
   $('#editor').innerHTML = '<div class="empty">讀取分齡課表…</div>';
   const ok = res => {
     plan = {};
-    for (let g = 1; g <= 6; g++) TERMS.forEach(([t]) => { const a = ((res.plan || {})[g + t] || []).slice(0, 15).map(s => String(s || '').trim()); while (a.length < 15) a.push(''); plan[g + t] = a; });
+    for (let g = 1; g <= 6; g++) TERMS.forEach(([t]) => { plan[g + t] = uniq((res.plan || {})[g + t]); });
     planCat = res.catalog || []; renderPlan();
   };
   const fail = e => { $('#items').innerHTML = `<p class="hint" style="padding:10px;color:var(--danger)">${esc(e.message)}</p>`; $('#editor').innerHTML = `<div class="empty" style="color:var(--danger)">讀取失敗：${esc(e.message)}</div>`; };
-  if (!IS_GAS) return ok({ plan: { '1上': ['銅箔發光卡片', '銅箔發光卡片', '熱縮磁力釣魚', '', '磁力足球場'] }, catalog: [{ name: '銅箔發光卡片', principle: '基本電路認識', level: 1, mins: 180 }, { name: '熱縮磁力釣魚', principle: '電與磁', level: 2, mins: 90 }, { name: '磁力足球場', principle: '電與磁', level: 2, mins: 180 }, { name: '磁吸懸浮燈', principle: '電與磁', level: 5, mins: 270 }] });
+  if (!IS_GAS) return ok({ plan: { '1上': ['銅箔發光卡片', '銅箔發光卡片', '熱縮磁力釣魚', '', '磁力足球場'] }, catalog: [{ name: '銅箔發光卡片', principle: '基本電路認識', level: 1, mins: 180 }, { name: '熱縮磁力釣魚', principle: '電與磁', level: 2, mins: 90, linkImg: 'https://picsum.photos/seed/a/320/240' }, { name: '磁力足球場', principle: '電與磁', level: 2, mins: 180 }, { name: '磁吸懸浮燈', principle: '電與磁', level: 5, mins: 270 }] });
   google.script.run.withSuccessHandler(ok).withFailureHandler(fail).getPlan();
 }
 function planList() {
   $('#items').innerHTML = TERMS.map(([t, n]) => `<p class="grp">${n}</p>` + GZ.map((z, i) => { const k = (i + 1) + t;
-    return `<button class="item" type="button" data-pk="${k}" aria-current="${k === planKey}"><span><b>${z}年級</b><small>${planFilled(k)} / 15 週已排</small></span></button>`; }).join('')).join('');
-}
-function weekInfo(a, w, byName) {
-  const n = a[w]; if (!n) return '這週沒有排課';
-  const c = byName.get(n), cont = w > 0 && a[w - 1] === n;
-  let run = 1; for (let i = w - 1; i >= 0 && a[i] === n; i--) run++;
-  const meta = c ? [c.principle, c.level ? '難度 ' + LVT[c.level] : '', c.mins ? c.mins + ' 分鐘' : ''].filter(Boolean).join('・') : '<span class="err">單元總表裡找不到這個名稱，網站會照填的文字顯示</span>';
-  return (cont ? `延續上一週（第 ${run} 週）・` : '') + meta;
+    return `<button class="item" type="button" data-pk="${k}" aria-current="${k === planKey}"><span><b>${z}年級</b><small>${planFilled(k)} 個單元</small></span></button>`; }).join('')).join('');
 }
 function renderPlan() {
   document.querySelectorAll('.ltabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
   planList();
   const a = plan[planKey], byName = new Map(planCat.map(c => [c.name, c]));
-  const names = [...new Set(planCat.map(c => c.name))].sort((x, y) => x.localeCompare(y, 'zh-Hant'));
-  const used = [...new Set(a.filter(Boolean))], unknown = used.filter(n => !byName.has(n));
+  const rest = planCat.filter(c => !a.includes(c.name)).sort((x, y) => x.name.localeCompare(y.name, 'zh-Hant'));
   const others = Object.keys(plan).filter(k => k !== planKey && planFilled(k));
   $('#editor').innerHTML = `<div class="ed-head"><div><span class="kind t">系統分齡課程包</span><h1>${planName(planKey)}</h1></div></div>
-    <fieldset><legend>15 週課表 <span class="hint">一列一週；同一個單元要上好幾週，就連續幾週填同一個名稱（或按 ↧ 延續到下一週）</span></legend>
-      <div class="plan-tools">${others.length ? `<select id="pl-copy" aria-label="從其他年級複製"><option value="">從其他年級／學期複製整份…</option>${others.map(k => `<option value="${k}">${planName(k)}（${planFilled(k)} 週）</option>`).join('')}</select>` : ''}
-        <button class="btn soft small" type="button" id="pl-clear">清空這學期</button></div>
-      <div class="wlist">${a.map((n, w) => `<div class="wrow ${w > 0 && n && a[w - 1] === n ? 'cont' : ''}" data-w="${w}"><b class="wn">W${pad(w + 1)}</b>
-        <input data-pw value="${esc(n)}" list="cat-names" placeholder="這週不排課" aria-label="第 ${w + 1} 週單元">
-        <small>${weekInfo(a, w, byName)}</small>
-        <span class="tools"><button class="ic" type="button" data-pa="cont" ${n && w < 14 ? '' : 'disabled'} aria-label="下一週延續這個單元" title="下一週延續這個單元">↧</button><button class="ic" type="button" data-pa="up" ${w ? '' : 'disabled'} aria-label="和上一週對調">↑</button><button class="ic" type="button" data-pa="down" ${w < 14 ? '' : 'disabled'} aria-label="和下一週對調">↓</button><button class="ic" type="button" data-pa="clr" ${n ? '' : 'disabled'} aria-label="清空這週">✕</button></span></div>`).join('')}</div>
-      <datalist id="cat-names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
-      <div class="sum"><span>已排 <b>${planFilled(planKey)}</b> / 15 週・<b>${used.length}</b> 個單元</span>${unknown.length ? `<span class="err">單元總表沒有：${unknown.map(esc).join('、')}</span>` : ''}
+    <fieldset><legend>適合這個年齡的單元 <span class="hint">由淺到深排列，網站會照這個順序顯示</span></legend>
+      <div class="plan-tools">${others.length ? `<select id="pl-copy" aria-label="從其他年級複製"><option value="">從其他年級複製整份…</option>${others.map(k => `<option value="${k}">${planName(k)}（${planFilled(k)} 個單元）</option>`).join('')}</select>` : ''}
+        ${a.length ? '<button class="btn soft small" type="button" id="pl-clear">清空這個年級</button>' : ''}</div>
+      <div class="wlist">${a.map((n, i) => { const c = byName.get(n);
+        const meta = c ? [c.principle, c.level ? '難度 ' + LVT[c.level] : '', c.mins ? c.mins + ' 分鐘' : ''].filter(Boolean).join('・') : '<span class="err">單元總表裡找不到這個名稱</span>';
+        return `<div class="wrow" data-i="${i}"><b class="cn">${i + 1}</b>${c ? phBox(c) : '<span class="ph">—</span>'}<span><b class="wt">${esc(n)}</b><small>${meta}</small></span>
+        <span class="tools"><button class="ic" type="button" data-pa="up" ${i ? '' : 'disabled'} aria-label="往前">↑</button><button class="ic" type="button" data-pa="down" ${i < a.length - 1 ? '' : 'disabled'} aria-label="往後">↓</button><button class="ic" type="button" data-pa="x" aria-label="從這個年級移除">✕</button></span></div>`; }).join('') || '<p class="hint">這個年級還沒有單元，從下面加入。</p>'}</div>
+      <div class="addrow"><select id="pl-add" aria-label="加入單元"><option value="">＋ 加入單元到${planName(planKey)}…</option>${rest.map(c => `<option value="${esc(c.name)}">${esc(c.name)}${c.principle ? '（' + esc(c.principle) + '）' : ''}</option>`).join('')}</select></div>
+      <div class="sum"><span>共 <b>${a.length}</b> 個單元</span>
         <span>${planDirty ? '<span class="err">還沒儲存</span>' : '已是最新'}</span><button class="btn pub" type="button" id="pl-save" ${planDirty ? '' : 'disabled'}>儲存分齡課表</button></div>
     </fieldset>
-    <p class="hint">儲存後會寫回試算表「分齡課表」分頁（12 份課表一起存），網站約 5 分鐘內更新。單元名稱請和「單元總表」一致，網站才會顯示難易度與單元說明。</p>`;
+    <p class="hint">儲存後會寫回試算表「分齡課表」分頁（12 份清單一起存），網站約 5 分鐘內更新。<br>點單元左邊的照片框可以上傳或換照片，上傳完就直接存好（不用按儲存）。</p>`;
 }
 function planTouch() { planDirty = true; }
 document.addEventListener('click', e => {
@@ -382,17 +393,16 @@ document.addEventListener('click', e => {
   const pk = e.target.closest('[data-pk]'); if (pk) { planKey = pk.dataset.pk; renderPlan(); if (innerWidth < 860) $('#editor').scrollIntoView({ behavior: 'smooth' }); return; }
   const pa = e.target.closest('[data-pa]');
   if (pa) {
-    const a = plan[planKey], w = +pa.closest('.wrow').dataset.w, act = pa.dataset.pa;
-    if (act === 'cont' && w < 14) a[w + 1] = a[w];
-    if (act === 'up' && w > 0) [a[w - 1], a[w]] = [a[w], a[w - 1]];
-    if (act === 'down' && w < 14) [a[w + 1], a[w]] = [a[w], a[w + 1]];
-    if (act === 'clr') a[w] = '';
+    const a = plan[planKey], i = +pa.closest('.wrow').dataset.i, act = pa.dataset.pa;
+    if (act === 'up' && i > 0) [a[i - 1], a[i]] = [a[i], a[i - 1]];
+    if (act === 'down' && i < a.length - 1) [a[i + 1], a[i]] = [a[i], a[i + 1]];
+    if (act === 'x') a.splice(i, 1);
     planTouch(); renderPlan(); return;
   }
   if (e.target.closest('#pl-clear')) {
     const b = $('#pl-clear');
     if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = '確定清空？再按一次'; return; }
-    plan[planKey] = Array(15).fill(''); planTouch(); renderPlan(); toast('已清空，按「儲存分齡課表」才會寫回試算表'); return;
+    plan[planKey] = []; planTouch(); renderPlan(); toast('已清空，按「儲存分齡課表」才會寫回試算表'); return;
   }
   if (e.target.closest('#pl-save')) {
     const btn = $('#pl-save'); btn.disabled = true; btn.textContent = '儲存中…';
@@ -401,16 +411,10 @@ document.addEventListener('click', e => {
     google.script.run.withSuccessHandler(ok).withFailureHandler(x => { btn.disabled = false; btn.textContent = '儲存分齡課表'; toast('儲存失敗：' + x.message, true); }).savePlan(plan);
   }
 });
-document.addEventListener('input', e => {
-  if (tab !== 'plan' || !plan || e.target.dataset.pw === undefined) return;
-  plan[planKey][+e.target.closest('.wrow').dataset.w] = e.target.value.trim();
-  if (!planDirty) { planTouch(); const s = $('#pl-save'); if (s) s.disabled = false; }
-  planList();
-});
 document.addEventListener('change', e => {
   if (tab !== 'plan' || !plan) return;
-  if (e.target.dataset.pw !== undefined) { renderPlan(); return; }
-  if (e.target.id === 'pl-copy' && e.target.value) { plan[planKey] = [...plan[e.target.value]]; planTouch(); renderPlan(); toast(`已複製${planName(e.target.value)}的課表，可以再修改`); }
+  if (e.target.id === 'pl-add' && e.target.value) { plan[planKey].push(e.target.value); planTouch(); renderPlan(); return; }
+  if (e.target.id === 'pl-copy' && e.target.value) { plan[planKey] = [...plan[e.target.value]]; planTouch(); renderPlan(); toast(`已複製${planName(e.target.value)}的單元，可以再修改`); }
 });
 
 function renderList() {
@@ -694,7 +698,7 @@ $('#editor').addEventListener('keydown', e => {
 document.addEventListener('click', e => { if (!e.target.closest('.tagin')) document.querySelectorAll('.sugg').forEach(s => s.remove()); });
 
 /* ── 照片：先在瀏覽器縮到最寬 1600px，再存到雲端硬碟 ── */
-function uploadImage(file, done) {
+function uploadImage(file, done, fail) {
   const r = new FileReader();
   r.onload = () => {
     const img = new Image();
@@ -705,7 +709,7 @@ function uploadImage(file, done) {
       const url = c.toDataURL('image/jpeg', 0.85);
       if (!IS_GAS) return done(url);
       toast('照片上傳中…');
-      google.script.run.withSuccessHandler(done).withFailureHandler(e => toast('照片上傳失敗：' + e.message, true)).uploadPhoto(url, file.name.replace(/\.\w+$/, '') + '.jpg');
+      google.script.run.withSuccessHandler(done).withFailureHandler(e => { if (fail) fail(); toast('照片上傳失敗：' + e.message, true); }).uploadPhoto(url, file.name.replace(/\.\w+$/, '') + '.jpg');
     };
     img.src = r.result;
   };

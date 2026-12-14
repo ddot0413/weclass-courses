@@ -115,30 +115,31 @@ function readLoose_() {
 
 /* 單元總表（課綱單元課程包用）與分齡課表（系統分齡課程包用）：直接在試算表編輯 */
 const SHEET_CATALOG = '單元總表', SHEET_PLAN = '分齡課表';
-const CATALOG_HEAD = ['單元名稱', '課綱原理', '原理順序', '難易度', '建議課時', '適合年齡', '單元說明', '科學', '工程', '科技', '藝術', '對應課程方案單元'];
-const PLAN_HEAD = ['學期', '週次', '一年級', '二年級', '三年級', '四年級', '五年級', '六年級'];
+const CATALOG_HEAD = ['單元名稱', '課綱原理', '原理順序', '難易度', '建議課時', '適合年齡', '單元說明', '科學', '工程', '科技', '藝術', '對應課程方案單元', '單元照片'];
+const PLAN_HEAD = ['學期', '順序', '一年級', '二年級', '三年級', '四年級', '五年級', '六年級'];
 function readCurric_() {
   const ss = SpreadsheetApp.getActive(), cs = ss.getSheetByName(SHEET_CATALOG), ps = ss.getSheetByName(SHEET_PLAN);
   if (!cs) return null;
   const tags = s => String(s || '').split(/[、,，]/).map(x => x.trim()).filter(Boolean);
-  const catalog = cs.getDataRange().getDisplayValues().slice(1).filter(r => String(r[0]).trim()).map(r => ({
+  const cv = cs.getDataRange().getDisplayValues(), ci = cv[0].map(h => String(h).trim()).indexOf('單元照片');
+  const catalog = cv.slice(1).filter(r => String(r[0]).trim()).map(r => ({
     name: r[0].trim(), principle: r[1].trim(), order: Number(r[2]) || 0, level: /智慧/.test(r[3]) ? 6 : (Number(r[3]) || 0), mins: parseInt(r[4], 10) || 0, age: r[5].trim(),
-    desc: r[6], sci: tags(r[7]), eng: tags(r[8]), tech: tags(r[9]), art: tags(r[10]), link: r[11].trim()
+    desc: r[6], sci: tags(r[7]), eng: tags(r[8]), tech: tags(r[9]), art: tags(r[10]), link: String(r[11] || '').trim(), img: ci >= 0 ? String(r[ci] || '').trim() : ''
   }));
   const plan = {};
   if (ps) {
     let term = '上';
     ps.getDataRange().getDisplayValues().slice(1).forEach(r => {
       if (String(r[0]).includes('下')) term = '下'; else if (String(r[0]).includes('上')) term = '上';
-      const w = Number(r[1]); if (!(w >= 1 && w <= 15)) return;
-      for (let g = 1; g <= 6; g++) { const k = g + term; plan[k] = plan[k] || Array(15).fill(''); plan[k][w - 1] = String(r[1 + g] || '').trim(); }
+      if (!(Number(r[1]) >= 1)) return;
+      for (let g = 1; g <= 6; g++) { const k = g + term, n = String(r[1 + g] || '').trim(); plan[k] = plan[k] || []; if (n && plan[k].indexOf(n) < 0) plan[k].push(n); }
     });
   }
   return { catalog, plan };
 }
 
 /* 後台「課綱順序」：讀單元總表、存回原理分類與原理順序 */
-function getCurric() { const c = readCurric_(); if (!c) throw new Error('找不到「單元總表」分頁，請先執行一次「套用選課指南回饋_20261105」。'); return c.catalog; }
+function getCurric() { const c = readCurric_(); if (!c) throw new Error('找不到「單元總表」分頁，請先執行一次「套用選課指南回饋_20261105」。'); const li = {}; getPlan().catalog.forEach(x => { li[x.name] = x.linkImg; }); return c.catalog.map(x => Object.assign({}, x, { linkImg: li[x.name] || '' })); }
 function saveCurric(rows) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_CATALOG); if (!sh) throw new Error('找不到「單元總表」分頁');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -153,10 +154,16 @@ function saveCurric(rows) {
   } finally { lock.releaseLock(); }
 }
 
-/* 後台「分齡課表」：讀寫試算表「分齡課表」分頁（1~6 年級 × 上下學期 × 15 週） */
+/* 後台「分齡課表」：讀寫試算表「分齡課表」分頁（1~6 年級 × 上下學期，各一份由淺到深的單元清單，不分週次） */
+function linkedPhotos_() {   // 單元總表「對應課程方案單元」→ 主題課程單元的照片
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_UNITS), m = {};
+  if (sh) sh.getDataRange().getDisplayValues().slice(1).forEach(u => { if (u[2] && u[11]) m[String(u[0]).trim().toUpperCase() + '｜' + String(u[2]).trim()] = u[11]; });
+  return m;
+}
 function getPlan() {
-  const c = readCurric_() || { catalog: [], plan: {} };
-  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age })) };
+  const c = readCurric_() || { catalog: [], plan: {} }, lp = linkedPhotos_();
+  const key = l => { const p = String(l || '').split('｜'); return p.length > 1 ? p[0].trim().toUpperCase() + '｜' + p.slice(1).join('｜').trim() : ''; };
+  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age, img: x.img, linkImg: lp[key(x.link)] || '' })) };
 }
 function savePlan(plan) {
   if (!plan || typeof plan !== 'object') throw new Error('資料格式不正確');
@@ -168,13 +175,12 @@ function savePlan(plan) {
     if (sh) {   // 沿用試算表原本的學期名稱
       sh.getDataRange().getDisplayValues().slice(1).forEach(r => { const s = String(r[0]).trim(); if (s.includes('上')) label['上'] = s; else if (s.includes('下')) label['下'] = s; });
     } else { sh = ss.insertSheet(SHEET_PLAN); created = true; }
+    const list = k => { const out = []; (plan[k] || []).forEach(n => { n = String(n || '').trim(); if (n && out.indexOf(n) < 0) out.push(n); }); return out; };
     const rows = [PLAN_HEAD];
     ['上', '下'].forEach(t => {
-      for (let w = 1; w <= 15; w++) {
-        const r = [w === 1 ? label[t] : '', w];
-        for (let g = 1; g <= 6; g++) { const a = plan[g + t] || []; r.push(String(a[w - 1] || '').trim()); }
-        rows.push(r);
-      }
+      const cols = []; for (let g = 1; g <= 6; g++) cols.push(list(g + t));
+      const n = Math.max(1, ...cols.map(a => a.length));
+      for (let i = 0; i < n; i++) rows.push([i === 0 ? label[t] : '', i + 1].concat(cols.map(a => a[i] || '')));
     });
     sh.clearContents();
     sh.getRange(1, 1, rows.length, PLAN_HEAD.length).setValues(rows);
@@ -185,6 +191,22 @@ function savePlan(plan) {
     }
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, filled: rows.slice(1).reduce((a, r) => a + r.slice(2).filter(Boolean).length, 0) };
+  } finally { lock.releaseLock(); }
+}
+
+/* 後台：單元總表的單元照片（沒有放進主題課程的單元也能有照片），上傳後立即寫回「單元照片」欄 */
+function saveCatalogPhoto(name, url) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_CATALOG); if (!sh) throw new Error('找不到「單元總表」分頁');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => String(h).trim());
+    let ci = head.indexOf('單元照片');
+    if (ci < 0) { ci = head.length; sh.getRange(1, ci + 1).setValue('單元照片').setFontWeight('bold'); }
+    const names = sh.getRange(1, 1, sh.getLastRow(), 1).getDisplayValues().map(r => String(r[0]).trim());
+    const row = names.indexOf(String(name).trim()); if (row < 1) throw new Error('單元總表找不到「' + name + '」');
+    sh.getRange(row + 1, ci + 1).setValue(url || '');
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    return { ok: true };
   } finally { lock.releaseLock(); }
 }
 
