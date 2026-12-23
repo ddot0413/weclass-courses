@@ -139,7 +139,7 @@ function readCurric_() {
 }
 
 /* 後台「課綱順序」：讀單元總表、存回原理分類與原理順序 */
-function getCurric() { const c = readCurric_(); if (!c) throw new Error('找不到「單元總表」分頁，請先執行一次「套用選課指南回饋_20261105」。'); const li = {}; getPlan().catalog.forEach(x => { li[x.name] = x.linkImg; }); return c.catalog.map(x => Object.assign({}, x, { linkImg: li[x.name] || '' })); }
+function getCurric() { const c = readCurric_(); if (!c) throw new Error('找不到「單元總表」分頁，請先執行一次「套用選課指南回饋_20261105」。'); return getPlan().catalog; }
 function saveCurric(rows) {
   const sh = SpreadsheetApp.getActive().getSheetByName(SHEET_CATALOG); if (!sh) throw new Error('找不到「單元總表」分頁');
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
@@ -164,7 +164,7 @@ function linkedPhotos_() {   // 單元總表「對應課程方案單元」→ �
 function getPlan() {
   const c = readCurric_() || { catalog: [], plan: {} }, lp = linkedPhotos_();
   const key = l => { const p = String(l || '').split('｜'); return p.length > 1 ? p[0].trim().toUpperCase() + '｜' + p.slice(1).join('｜').trim() : ''; };
-  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => ({ name: x.name, principle: x.principle, level: x.level, mins: x.mins, age: x.age, img: x.img, linkImg: lp[key(x.link)] || lp['名稱｜' + x.name] || '' })) };
+  return { plan: c.plan || {}, catalog: (c.catalog || []).map(x => Object.assign({}, x, { linkImg: lp[key(x.link)] || lp['名稱｜' + x.name] || '' })) };
 }
 function savePlan(plan) {
   if (!plan || typeof plan !== 'object') throw new Error('資料格式不正確');
@@ -192,6 +192,39 @@ function savePlan(plan) {
     }
     CacheService.getScriptCache().remove(CACHE_KEY);
     return { ok: true, filled: rows.slice(1).reduce((a, r) => a + r.slice(2).filter(Boolean).length, 0) };
+  } finally { lock.releaseLock(); }
+}
+
+/* 後台：在「課綱順序」「分齡課表」點開單元，編輯單元總表的一列（orig 空白＝新增）；改名時分齡課表裡的名稱一起改 */
+function saveCatalogUnit(orig, u) {
+  if (!u || !String(u.name || '').trim()) throw new Error('請填單元名稱');
+  const ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(SHEET_CATALOG); if (!sh) throw new Error('找不到「單元總表」分頁');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    let head = sh.getRange(1, 1, 1, sh.getLastColumn()).getDisplayValues()[0].map(h => String(h).trim());
+    CATALOG_HEAD.forEach(h => { if (head.indexOf(h) < 0) { sh.getRange(1, head.length + 1).setValue(h).setFontWeight('bold'); head.push(h); } });
+    const col = h => head.indexOf(h), name = String(u.name).trim(), from = String(orig || '').trim();
+    const names = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, 1).getDisplayValues().map(r => String(r[0]).trim()) : [];
+    let row = from ? names.indexOf(from) : -1;
+    if (from && row < 0) throw new Error('單元總表找不到「' + from + '」，可能被別人改名了，請重新開啟後台');
+    if (name !== from && names.indexOf(name) >= 0) throw new Error('單元總表已經有「' + name + '」了，換個名稱');
+    const r = row >= 0 ? sh.getRange(row + 2, 1, 1, head.length).getValues()[0] : Array(head.length).fill('');
+    const join = a => (Array.isArray(a) ? a : String(a || '').split(/[、,，]/)).map(x => String(x).trim()).filter(Boolean).join('、');
+    const lv = Number(u.level) || 0;
+    const put = { '單元名稱': name, '課綱原理': String(u.principle || '').trim(), '難易度': lv === 6 ? '智慧機械' : (lv || ''), '建議課時': Number(u.mins) || '',
+      '適合年齡': String(u.age || '').trim(), '單元說明': String(u.desc || ''), '科學': join(u.sci), '工程': join(u.eng), '科技': join(u.tech), '藝術': join(u.art),
+      '對應課程方案單元': String(u.link || '').trim(), '單元照片': String(u.img || '').trim() };
+    if (u.order !== undefined) put['原理順序'] = Number(u.order) || '';
+    if (!put['課綱原理']) put['原理順序'] = '';
+    Object.keys(put).forEach(h => { r[col(h)] = put[h]; });
+    if (row >= 0) sh.getRange(row + 2, 1, 1, head.length).setValues([r]); else sh.appendRow(r);
+    if (from && name !== from) {   // 改名：分齡課表裡的舊名稱一起換掉
+      const ps = ss.getSheetByName(SHEET_PLAN);
+      if (ps && ps.getLastRow() > 1) { const rg = ps.getRange(2, 3, ps.getLastRow() - 1, 6), v = rg.getValues(); let hit = false;
+        v.forEach(x => x.forEach((c, i) => { if (String(c).trim() === from) { x[i] = name; hit = true; } })); if (hit) rg.setValues(v); }
+    }
+    CacheService.getScriptCache().remove(CACHE_KEY);
+    return getPlan().catalog.filter(x => x.name === name)[0];
   } finally { lock.releaseLock(); }
 }
 
